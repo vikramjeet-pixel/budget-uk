@@ -6,6 +6,24 @@ import { getConsent, setConsent, initGA, denyGA } from "@/lib/analytics";
 
 const GA_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 
+declare global {
+  interface Window {
+    clarity?: (...args: unknown[]) => void;
+  }
+}
+
+// Microsoft Clarity Consent API v2. Keys are case-sensitive (capital S).
+// Analytics consent follows the banner choice; ad storage stays denied
+// because BudgetUK does not run Microsoft Ads.
+function setClarityConsent(granted: boolean) {
+  if (typeof window !== "undefined" && typeof window.clarity === "function") {
+    window.clarity("consentv2", {
+      ad_Storage: "denied",
+      analytics_Storage: granted ? "granted" : "denied",
+    });
+  }
+}
+
 export function CookieConsentBanner() {
   const [visible, setVisible] = useState(false);
 
@@ -14,24 +32,30 @@ export function CookieConsentBanner() {
     if (consent === undefined) {
       // No decision yet — show banner and default to denied
       denyGA();
+      setClarityConsent(false);
       // Use a microtask to move the state update out of the direct effect body
       // if linting is strict, otherwise just leave it.
       setVisible(true);
-    } else if (consent === "granted" && GA_ID) {
+    } else if (consent === "granted") {
       // Returning user who already accepted
-      initGA(GA_ID);
+      if (GA_ID) initGA(GA_ID);
+      setClarityConsent(true);
+    } else {
+      setClarityConsent(false);
     }
   }, []);
 
   const handleAccept = () => {
     setConsent("granted");
     if (GA_ID) initGA(GA_ID);
+    setClarityConsent(true);
     setVisible(false);
   };
 
   const handleDecline = () => {
     setConsent("denied");
     denyGA();
+    setClarityConsent(false);
     setVisible(false);
   };
 
