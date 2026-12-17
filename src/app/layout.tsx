@@ -13,6 +13,13 @@ import { COLOR_VISION_INIT_SCRIPT } from "@/lib/colorVision";
 
 const GA_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 
+// Microsoft Clarity (heatmaps + session recordings). Consent is handled by
+// CookieConsentBanner via Clarity's Consent API v2 — Clarity sets no cookies
+// for UK/EEA visitors until analytics consent is granted there.
+const CLARITY_PROJECT_ID =
+  process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID || "zukb5c6xs3";
+const CLARITY_INIT_SCRIPT = `(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window, document, "clarity", "script", "${CLARITY_PROJECT_ID}");`;
+
 const inter = Inter({
   variable: "--font-primary",
   subsets: ["latin"],
@@ -64,6 +71,7 @@ export default function RootLayout({
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: COLOR_VISION_INIT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: CLARITY_INIT_SCRIPT }} />
       </head>
       {GA_ID && <GoogleAnalytics gaId={GA_ID} />}
       <body className="min-h-full flex flex-col bg-[#f7f4ed]">
